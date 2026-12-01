@@ -1,6 +1,6 @@
 // Caché sencilla: la app abre aunque no haya conexión (los iconos de unpkg se guardan tras la primera carga).
 // IMPORTANTE: cambia el número de C en cada actualización para que los móviles reciban la versión nueva.
-const C = 'life-v10';
+const C = 'life-v11';
 const BASE = ['./', 'index.html', 'sync.js', 'sync-config.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(BASE))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
