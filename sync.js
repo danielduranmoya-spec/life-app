@@ -70,6 +70,7 @@
     if (/WEAK_PASSWORD/.test(c)) return 'La contraseña debe tener al menos 6 caracteres';
     if (/INVALID_EMAIL/.test(c)) return 'El correo no es válido';
     if (/TOO_MANY_ATTEMPTS/.test(c)) return 'Demasiados intentos; espera unos minutos';
+    if (/ADMIN_ONLY_OPERATION/.test(c)) return 'Los registros nuevos están cerrados: entra con tu cuenta';
     if (/OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/.test(c)) return 'Activa Correo/contraseña en Firebase Authentication';
     if (/PERMISSION_DENIED/.test(c)) return 'Firestore rechazó el acceso: revisa las reglas';
     if (/Failed to fetch|NetworkError|Load failed/i.test(c)) return 'Sin conexión';
