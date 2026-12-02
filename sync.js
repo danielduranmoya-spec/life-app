@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var KEY = 'lifedash.v1', AUTH = 'lifedash.auth', BASE = 'lifedash.sync.base';
+  var KEY = 'lifedash.v1', AUTH = 'lifedash.auth', BASE = 'lifedash.sync.base', DUENO = 'lifedash.owner';
   var CFG = window.LIFE_SYNC || {};
   var configurado = !!(CFG.apiKey && CFG.projectId);
   var U = CFG.urls || {}; // solo para pruebas locales
@@ -61,6 +61,24 @@
   var leer = function (k) { try { return JSON.parse(store.getItem(k)); } catch (e) { return null; } };
   var escribir = function (k, v) { setItemOrig.call(store, k, JSON.stringify(v)); };
   var auth = leer(AUTH);
+  // De quién son los datos guardados en este dispositivo (los dispositivos ya conectados son de su cuenta actual).
+  if (auth && !store.getItem(DUENO)) setItemOrig.call(store, DUENO, auth.uid);
+
+  // Otra cuenta entra en este dispositivo: sus datos no se mezclan con los del anterior.
+  // Los del anterior se guardan aparte (siguen en su cuenta en la nube) y se cargan los de la nueva.
+  function cambiarDueno(uid) {
+    var antes = store.getItem(DUENO);
+    if (antes === uid) return;
+    if (antes) {
+      var actual = store.getItem(KEY);
+      if (actual) setItemOrig.call(store, KEY + '@' + antes, actual);
+    }
+    var suyo = store.getItem(KEY + '@' + uid);
+    if (suyo) { setItemOrig.call(store, KEY, suyo); store.removeItem(KEY + '@' + uid); }
+    else if (antes) store.removeItem(KEY); // la app empieza en limpio y la nube rellena el resto
+    setItemOrig.call(store, DUENO, uid);
+    window.dispatchEvent(new Event('lifedash-sync'));
+  }
   var idToken = null, caduca = 0;
 
   function errorTexto(codigo) {
@@ -70,7 +88,7 @@
     if (/WEAK_PASSWORD/.test(c)) return 'La contraseña debe tener al menos 6 caracteres';
     if (/INVALID_EMAIL/.test(c)) return 'El correo no es válido';
     if (/TOO_MANY_ATTEMPTS/.test(c)) return 'Demasiados intentos; espera unos minutos';
-    if (/ADMIN_ONLY_OPERATION/.test(c)) return 'Los registros nuevos están cerrados: entra con tu cuenta';
+    if (/ADMIN_ONLY_OPERATION/.test(c)) return 'Los registros están cerrados: pide a quien administra Life que te dé de alta y luego pulsa Entrar';
     if (/OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/.test(c)) return 'Activa Correo/contraseña en Firebase Authentication';
     if (/PERMISSION_DENIED/.test(c)) return 'Firestore rechazó el acceso: revisa las reglas';
     if (/Failed to fetch|NetworkError|Load failed/i.test(c)) return 'Sin conexión';
@@ -94,6 +112,7 @@
       { email: email, password: password, returnSecureToken: true });
     auth = { uid: j.localId, email: j.email, refresh: j.refreshToken };
     escribir(AUTH, auth);
+    cambiarDueno(auth.uid);
     store.removeItem(BASE); // primera sincronización de esta cuenta en este dispositivo: se une todo
     idToken = j.idToken; caduca = Date.now() + (Number(j.expiresIn) - 120) * 1000;
   }
