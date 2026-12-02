@@ -300,6 +300,7 @@
     entrar: conTexto(async function (email, pass, crear) { await entrar(email, pass, crear); await sincronizar(); }),
     salir: function () { salir(); estado = 'off'; pintar(); },
     sincronizar: function () { return sincronizar(); },
+    token: function () { return auth ? token() : Promise.reject(new Error('Sin sesión')); },
     cambiarPassword: conTexto(cambiarPassword),
     restablecer: conTexto(restablecer)
   };
